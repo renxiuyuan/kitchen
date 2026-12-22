@@ -35,6 +35,8 @@ html, body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -135,7 +137,7 @@ select {
   border: none;
   outline: none;
   transition: box-shadow .15s ease;
-  font-size: 15px;
+  font-size: 16px;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -201,7 +203,7 @@ textarea { resize: vertical; min-height: 66px; line-height: 1.55; }
   gap: 8px; margin-top: 2px;
 }
 
-/* ---------- 点菜页：一行一道菜 ---------- */
+/* ---------- 一行一道菜的列表 ---------- */
 .dish-list { display: flex; flex-direction: column; gap: 10px; }
 .dish-row {
   display: flex; align-items: center; gap: 12px;
@@ -423,6 +425,18 @@ textarea { resize: vertical; min-height: 66px; line-height: 1.55; }
 }
 .tab-ico { font-size: 17px; line-height: 1.2; filter: grayscale(.4); transition: filter .15s, transform .15s; }
 .tab.active { color: var(--brand-dark); background: var(--brand-soft); }
+.tab.active .tab-ico { filter: none; transform: translateY(-1px); }
+.tab .dot {
+  position: absolute; top: 5px; right: calc(50% - 17px);
+  width: 7px; height: 7px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* ---------- 提示 ---------- */
+.toast {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 62px);
+  transform: translateX(-50%);
+  z-index: 80;
   background: rgba(36, 28, 23, .94); color: #fff;
   padding: 10px 18px; border-radius: 999px;
   font-size: 13.5px; font-weight: 600;
