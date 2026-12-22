@@ -966,6 +966,13 @@ function toggleTimer(btn) {
 }
 
 /* ============ 事件 ============ */
+// 禁掉双指缩放和双击放大，避免手机上页面被误放大后回不来
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
