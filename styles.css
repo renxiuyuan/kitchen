@@ -310,6 +310,66 @@ textarea { resize: vertical; min-height: 66px; line-height: 1.55; }
 .rank-name { flex: 1; font-weight: 600; font-size: 14px; }
 .rank-val { font-size: 12.5px; color: var(--muted); font-weight: 600; }
 
+/* ---------- 饮食记录 ---------- */
+.intake-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.intake-row:last-child { border-bottom: none; }
+.intake-main { flex: 1; min-width: 0; }
+.intake-name { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.intake-kcal { font-weight: 700; color: var(--brand); font-size: 13.5px; white-space: nowrap; }
+.intake-del {
+  width: 26px; height: 26px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px;
+  color: var(--muted); background: var(--bg-2);
+}
+
+/* ---------- 热量环 + 三餐分区 ---------- */
+.kcal-top { display: flex; align-items: center; gap: 10px; }
+.ring-wrap { position: relative; width: 128px; height: 128px; flex: none; }
+.ring { width: 128px; height: 128px; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: var(--bg-2); stroke-width: 12; }
+.ring-fg { fill: none; stroke: var(--green); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .5s ease; }
+.ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; }
+.ring-text b { font-size: 27px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.kcal-side { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.kcal-num { display: flex; flex-direction: column; }
+.kcal-num b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+
+.meal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.meal-head b { font-size: 16px; }
+.meal-kcal { flex: 1; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.meal-add {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; font-size: 17px; font-weight: 700;
+  color: #fff; background: var(--brand);
+}
+.meal-empty {
+  margin-top: 8px; padding: 11px 0; text-align: center;
+  font-size: 13px; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 12px;
+}
+
+/* ---------- 日期切换 + 月度柱状图 ---------- */
+.day-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.day-nav > button {
+  width: 42px; height: 42px; flex: none; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--card); color: var(--ink);
+  font-size: 20px; font-weight: 700; box-shadow: var(--shadow);
+}
+.day-nav input[type="date"] {
+  flex: 1; min-width: 0; height: 42px; border: none; border-radius: 12px;
+  padding: 0 12px; background: var(--card); box-shadow: var(--shadow);
+  font-family: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink);
+  -webkit-appearance: none; appearance: none;
+}
+.day-nav .day-today { width: auto; padding: 0 12px; font-size: 13px; color: #fff; background: var(--brand); }
+
+.month-bars { display: flex; align-items: flex-end; gap: 3px; height: 122px; }
+.mb-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; cursor: pointer; }
+.mb-bar { width: 100%; border-radius: 3px 3px 2px 2px; background: var(--green); opacity: .5; }
+.mb-col.on .mb-bar { background: var(--brand); opacity: 1; }
+.mb-lbl { height: 11px; font-size: 9.5px; line-height: 11px; color: var(--muted); }
+
 /* ---------- 弹层 ---------- */
 .sheet-wrap { position: fixed; inset: 0; z-index: 60; }
 .sheet-mask { position: absolute; inset: 0; background: rgba(36, 28, 23, .42); backdrop-filter: blur(3px); animation: fade .2s ease; }
