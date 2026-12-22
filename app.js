@@ -8,15 +8,6 @@ const STATUS_LABEL = { pending: '待接单', cooking: '制作中', done: '已完
 const STATUS_ORDER = { pending: 0, cooking: 1, done: 2, rejected: 3 };
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
-const MEALS = [
-  { key: 'breakfast', label: '早餐', emoji: '🌅' },
-  { key: 'snack-am', label: '早加餐', emoji: '🥛' },
-  { key: 'lunch', label: '午餐', emoji: '☀️' },
-  { key: 'snack-pm', label: '午加餐', emoji: '🍎' },
-  { key: 'dinner', label: '晚餐', emoji: '🌙' },
-  { key: 'snack-eve', label: '晚加餐', emoji: '🍪' },
-];
-
 /* 首次连接空数据库时导入的食材热量表（大卡 / 100 克） */
 const DEFAULT_INGREDIENTS = [
   ['鸡蛋', 155], ['番茄', 18], ['番茄酱', 81], ['土豆', 81], ['米饭(熟)', 116],
@@ -91,10 +82,8 @@ const S = {
   dishes: [],
   orders: [],
   ingredients: [],
-  intake: [],
   urls: [],
   me: localStorage.getItem('kitchen.me') || '',
-  goal: Number(localStorage.getItem('kitchen.goal')) || 2000,
   tab: 'order',
   q: '',
   recipeFilter: 'all',
@@ -232,29 +221,16 @@ const Cloud = {
   },
 
   async loadAll() {
-    const [dishes, orders, ings, intake] = await Promise.all([
+    const [dishes, orders, ings] = await Promise.all([
       this.req('dishes?select=*&order=updated_at.desc'),
       this.req('orders?select=*&order=created_at.desc'),
       this.req('ingredients?select=*&order=name.asc'),
-      this.req('intake?select=*&order=created_at.desc&limit=500').catch(() => []),
     ]);
     return {
       dishes: (dishes || []).map(fromDishRow),
       orders: (orders || []).map(fromOrderRow),
       ingredients: (ings || []).map((r) => ({ name: r.name, kcal: Number(r.kcal) || 0 })),
-      intake: (intake || []).map(fromIntakeRow),
     };
-  },
-
-  addIntake(row) {
-    return this.req('intake', {
-      method: 'POST',
-      headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify([row]),
-    });
-  },
-  deleteIntake(id) {
-    return this.req('intake?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
   },
 
   upsertDish(dish) {
@@ -369,29 +345,14 @@ function appUrl() {
   return location.href.split('#')[0].replace(/index\.html$/, '');
 }
 
-function fromIntakeRow(r) {
-  const ts = tsOf(r.created_at);
-  return {
-    id: r.id,
-    name: r.name,
-    grams: Number(r.grams) || 0,
-    kcal: Number(r.kcal) || 0,
-    meal: MEALS.some((m) => m.key === r.meal) ? r.meal : 'breakfast',
-    who: r.who || '',
-    day: r.day || dayKey(ts),
-    createdAt: ts,
-  };
-}
-
 function applyState(data) {
   S.dishes = data.dishes || [];
   S.orders = data.orders || [];
   S.ingredients = data.ingredients || [];
-  S.intake = data.intake || [];
   S.urls = [appUrl()];
   S.loaded = true;
   localStorage.setItem('kitchen.cache', JSON.stringify({
-    dishes: S.dishes, orders: S.orders, ingredients: S.ingredients, intake: S.intake,
+    dishes: S.dishes, orders: S.orders, ingredients: S.ingredients,
   }));
   // 购物车里已不存在的菜或不可点的菜要清掉
   Object.keys(S.cart).forEach((id) => {
@@ -507,7 +468,6 @@ function render(force) {
   if (S.tab === 'order') renderOrderView();
   if (S.tab === 'recipes') renderRecipesView();
   if (S.tab === 'orders') renderOrdersView();
-  if (S.tab === 'stats') renderStatsView();
 }
 
 /* ============ 渲染：点菜 ============ */
@@ -685,221 +645,6 @@ function renderOrdersView() {
     </div>
     ${list.length ? cards : `<div class="empty"><span class="big">🔔</span><b>这里还很安静</b><p class="tiny muted">家人在「点菜」页提交后，订单会出现在这里</p></div>`}
   `;
-}
-
-/* ============ 渲染：统计 ============ */
-function renderStatsView() {
-  const day = S.day || dayKey(Date.now());
-  const todayKey = dayKey(Date.now());
-  const isToday = day === todayKey;
-  const dayList = S.intake.filter((x) => x.day === day);
-  const dayKcal = dayList.reduce((s, x) => s + x.kcal, 0);
-  const goal = S.goal || 2000;
-  const leftKcal = Math.max(goal - dayKcal, 0);
-  const pct = Math.min(dayKcal / goal, 1);
-  const CIRC = 2 * Math.PI * 54;
-  const meals = MEALS.map((m) => {
-    const list = dayList.filter((x) => x.meal === m.key);
-    return Object.assign({}, m, { list, kcal: list.reduce((s, x) => s + x.kcal, 0) });
-  });
-
-  const [yy, mm] = day.split('-').map(Number);
-  const monthPrefix = day.slice(0, 7);
-  const daysInMonth = new Date(yy, mm, 0).getDate();
-  const monthDays = [];
-  for (let i = 1; i <= daysInMonth; i += 1) {
-    const k = `${monthPrefix}-${String(i).padStart(2, '0')}`;
-    const v = S.intake.filter((x) => x.day === k).reduce((s, x) => s + x.kcal, 0);
-    monthDays.push({ k, d: i, v });
-  }
-  const monthKcal = monthDays.reduce((s, x) => s + x.v, 0);
-  const recordedDays = monthDays.filter((x) => x.v > 0).length;
-  const maxV = Math.max(...monthDays.map((x) => x.v), 1);
-  const dayLabel = `${mm} 月 ${Number(day.slice(8, 10))} 日`;
-  const avgDay = recordedDays ? monthKcal / recordedDays : 0;
-
-  const shareUrl = S.urls[0] || '';
-
-  $('#view-stats').innerHTML = `
-    <div class="page-head">
-      <div>
-        <h2>${dayLabel}${isToday ? ' · 今天' : ''}</h2>
-        <div class="sub">本月共 ${num(monthKcal)} 千卡 · 记了 ${recordedDays} 天 · 日均 ${num(avgDay)}</div>
-      </div>
-    </div>
-
-    <div class="day-nav">
-      <button data-act="day-prev" aria-label="前一天">‹</button>
-      <input type="date" id="stat-day" value="${day}">
-      <button data-act="day-next" aria-label="后一天">›</button>
-      ${isToday ? '' : '<button class="day-today" data-act="day-today">回到今天</button>'}
-    </div>
-
-    <div class="panel kcal-top">
-      <div class="ring-wrap">
-        <svg viewBox="0 0 128 128" class="ring" aria-hidden="true">
-          <circle cx="64" cy="64" r="54" class="ring-bg"></circle>
-          <circle cx="64" cy="64" r="54" class="ring-fg"
-                  stroke-dasharray="${CIRC.toFixed(1)}"
-                  stroke-dashoffset="${(CIRC * (1 - pct)).toFixed(1)}"></circle>
-        </svg>
-        <div class="ring-text">
-          <span class="tiny muted">还能吃</span>
-          <b>${num(leftKcal)}</b>
-          <span class="tiny muted">千卡 · 目标 ${num(goal)}</span>
-        </div>
-      </div>
-      <div class="kcal-side">
-        <div class="kcal-num"><span class="tiny muted">已摄入</span><b>${num(dayKcal)}</b><span class="tiny muted">千卡</span></div>
-        <button class="btn btn-ghost btn-sm" data-act="set-goal">改目标</button>
-        <div class="tiny muted">已记 ${dayList.length} 样</div>
-      </div>
-    </div>
-
-    ${meals.map((m) => `
-      <div class="panel meal">
-        <div class="meal-head">
-          <b>${m.emoji} ${m.label}</b>
-          <span class="meal-kcal">${m.kcal ? num(m.kcal) + ' 千卡' : (m.key.indexOf('snack') === 0 ? '还没记' : '建议 400~600 千卡')}</span>
-          <button class="meal-add" data-act="add-intake" data-meal="${m.key}" aria-label="添加${m.label}">＋</button>
-        </div>
-        ${m.list.length ? m.list.map((x) => `
-          <div class="intake-row">
-            <div class="intake-main">
-              <div class="intake-name">${esc(x.name)}</div>
-              <div class="tiny muted">${num1(x.grams)} 克${x.who ? ' · ' + esc(x.who) : ''}</div>
-            </div>
-            <span class="intake-kcal">${num(x.kcal)} 千卡</span>
-            <button class="intake-del" data-act="del-intake" data-id="${x.id}" aria-label="删除">✕</button>
-          </div>`).join('')
-          : `<div class="meal-empty" data-act="add-intake" data-meal="${m.key}">还没记录，点这里加一样</div>`}
-      </div>`).join('')}
-
-    <div class="panel">
-      <h3>${mm} 月每天吃的热量</h3>
-      <div class="month-bars">
-        ${monthDays.map((x) => `
-          <div class="mb-col ${x.k === day ? 'on' : ''}" data-act="pick-day" data-day="${x.k}" title="${x.d} 日 ${num(x.v)} 千卡">
-            <div class="mb-bar" style="height:${Math.max((x.v / maxV) * 100, 2)}%"></div>
-            <span class="mb-lbl">${x.d % 5 === 1 ? x.d : ''}</span>
-          </div>`).join('')}
-      </div>
-      <div class="tiny muted" style="margin-top:6px">点任意一根柱子可以跳到那一天</div>
-    </div>
-
-    <div class="panel">
-      <h3>让家人也能点</h3>
-      <p class="tiny muted" style="margin-top:-8px">把下面这个地址发给家人，任何网络都能打开；手机浏览器里「添加到主屏幕」就能当 App 用。</p>
-      <div class="url-line" style="margin:8px 0">${esc(shareUrl || '（本机没检测到局域网地址）')}</div>
-      ${shareUrl ? `
-        <img alt="扫码打开" style="width:150px;height:150px;border-radius:12px;background:#fff;padding:6px;box-shadow:inset 0 0 0 1px #efe4d8"
-             src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=${encodeURIComponent(shareUrl)}"
-             onerror="this.style.display='none'">
-        <div class="tiny muted">手机相机扫码即可打开（需要联网加载二维码，也可直接输地址）</div>` : ''}
-      <div style="margin-top:12px"><button class="btn btn-sm btn-ghost" data-act="copy-url">复制地址</button></div>
-    </div>
-
-    <div class="hint-box">
-      数据存在你自己的 Supabase 数据库里，电脑关掉也能用。免费项目连续 7 天没人访问会被自动暂停，进控制台点一下就能恢复。
-    </div>
-  `;
-}
-
-/* ---- 饮食记录 ---- */
-function intakePer100(name) {
-  const key = String(name || '').trim();
-  if (!key) return null;
-  const per = kcalPer100(key);
-  if (per !== null) return per;
-  const dish = S.dishes.find((d) => d.name === key);
-  return dish ? dishKcal(dish).per100 : null;
-}
-
-function shiftDay(key, delta) {
-  const [y, m, d] = key.split('-').map(Number);
-  const t = new Date(y, m - 1, d);
-  t.setDate(t.getDate() + delta);
-  return dayKey(t.getTime());
-}
-
-let intakeMeal = 'breakfast';
-
-function guessMeal() {
-  const h = new Date().getHours();
-  if (h < 10) return 'breakfast';
-  if (h < 11) return 'snack-am';
-  if (h < 15) return 'lunch';
-  if (h < 17) return 'snack-pm';
-  if (h < 21) return 'dinner';
-  return 'snack-eve';
-}
-
-function openIntakeSheet(meal) {
-  intakeMeal = meal || guessMeal();
-  const names = S.ingredients.map((i) => i.name).concat(S.dishes.map((d) => d.name));
-  openSheet(`
-    <div class="sheet-head">
-      <b>记录吃了什么</b>
-      <button class="sheet-close" data-act="close-sheet">✕</button>
-    </div>
-    <div class="sheet-body">
-      <label class="field"><span>日期</span>
-        <input id="it-day" type="date" value="${S.day || dayKey(Date.now())}">
-      </label>
-      <div class="chips" id="it-meals">
-        ${MEALS.map((m) => `<button class="chip ${m.key === intakeMeal ? 'active' : ''}" data-act="pick-meal" data-meal="${m.key}">${m.label}</button>`).join('')}
-      </div>
-      <label class="field"><span>食物</span>
-        <input id="it-name" list="it-list" placeholder="番茄炒蛋 / 鸡胸肉 / 米饭(熟)">
-        <datalist id="it-list">${names.map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
-      </label>
-      <label class="field"><span>吃了多少克</span>
-        <input id="it-grams" type="number" min="0" step="10" placeholder="200">
-      </label>
-      <div class="kcal-box" id="it-preview"><span>填好食物和克数，自动算热量</span></div>
-      <button class="btn btn-primary btn-block" style="margin-top:16px" data-act="save-intake">保存这条记录</button>
-    </div>
-  `);
-  setTimeout(() => { const el = $('#it-name'); if (el) el.focus(); }, 60);
-}
-
-function openGoalSheet() {
-  openSheet(`
-    <div class="sheet-head">
-      <b>每天的目标热量</b>
-      <button class="sheet-close" data-act="close-sheet">✕</button>
-    </div>
-    <div class="sheet-body">
-      <label class="field"><span>目标（千卡）</span>
-        <input id="goal-input" type="number" min="800" step="50" value="${S.goal}">
-      </label>
-      <div class="tiny muted" style="margin:-4px 0 14px">
-        参考：成年女性轻体力约 1800，男性约 2200。只想减脂就填低一些。
-      </div>
-      <button class="btn btn-primary btn-block" data-act="save-goal">保存</button>
-    </div>
-  `);
-}
-
-function updateIntakePreview() {
-  const nameEl = $('#it-name');
-  const gramEl = $('#it-grams');
-  const box = $('#it-preview');
-  if (!nameEl || !gramEl || !box) return;
-  const name = nameEl.value.trim();
-  const grams = Number(gramEl.value) || 0;
-  if (!name) {
-    box.innerHTML = '<span>填好食物和克数，自动算热量</span>';
-    return;
-  }
-  const per = intakePer100(name);
-  if (per === null) {
-    box.innerHTML = `<span style="color:var(--red)">「${esc(name)}」还没收录热量</span>
-      <span class="tiny muted">换个名字试试，或先在菜谱里给它补上热量</span>`;
-    return;
-  }
-  box.innerHTML = `<span>每100克 <strong>${num(per)}</strong> 大卡</span>
-    <span>${num1(grams)} 克约 <strong>${num(per * grams / 100)}</strong> 大卡</span>`;
 }
 
 /* ============ 弹层 ============ */
@@ -1220,17 +965,6 @@ function toggleTimer(btn) {
   tick();
 }
 
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'it-name' || e.target.id === 'it-grams') updateIntakePreview();
-});
-
-document.addEventListener('change', (e) => {
-  if (e.target.id === 'stat-day' && e.target.value) {
-    S.day = e.target.value;
-    render(true);
-  }
-});
-
 /* ============ 事件 ============ */
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
@@ -1263,86 +997,6 @@ document.addEventListener('click', async (e) => {
     case 'close-sheet':
       closeSheet();
       break;
-    case 'add-intake':
-      openIntakeSheet(el.dataset.meal);
-      break;
-    case 'pick-meal': {
-      intakeMeal = el.dataset.meal;
-      const wrap = $('#it-meals');
-      if (wrap) Array.from(wrap.children).forEach((b) => b.classList.toggle('active', b.dataset.meal === intakeMeal));
-      break;
-    }
-    case 'set-goal':
-      openGoalSheet();
-      break;
-    case 'day-prev':
-      S.day = shiftDay(S.day || dayKey(Date.now()), -1);
-      render(true);
-      break;
-    case 'day-next':
-      S.day = shiftDay(S.day || dayKey(Date.now()), 1);
-      render(true);
-      break;
-    case 'day-today':
-      S.day = dayKey(Date.now());
-      render(true);
-      break;
-    case 'pick-day':
-      S.day = el.dataset.day;
-      render(true);
-      break;
-    case 'save-goal': {
-      const input = $('#goal-input');
-      const v = Number(input ? input.value : 0);
-      if (!(v >= 800 && v <= 6000)) return toast('填 800 ~ 6000 之间的数');
-      S.goal = Math.round(v);
-      localStorage.setItem('kitchen.goal', String(S.goal));
-      closeSheet();
-      render(true);
-      toast('目标已更新');
-      break;
-    }
-    case 'save-intake': {
-      const nameEl = $('#it-name');
-      const gramEl = $('#it-grams');
-      const name = nameEl ? nameEl.value.trim() : '';
-      const grams = Number(gramEl ? gramEl.value : 0);
-      if (!name) return toast('先写吃了什么');
-      if (!(grams > 0)) return toast('克数要大于 0');
-      const per = intakePer100(name);
-      if (per === null) return toast('这个食物还没收录热量');
-      const dayEl = $('#it-day');
-      const pickedDay = (dayEl && dayEl.value) || S.day || dayKey(Date.now());
-      const row = {
-        id: newId('eat'),
-        name,
-        grams,
-        kcal: Math.round(per * grams / 100),
-        meal: intakeMeal || 'breakfast',
-        who: S.me || '',
-        day: pickedDay,
-        created_at: new Date().toISOString(),
-      };
-      try {
-        await Cloud.addIntake(row);
-        S.day = pickedDay;
-        await refresh();
-        closeSheet();
-        S.tab = 'stats';
-        render(true);
-        toast(`已记录 ${row.kcal} 千卡`);
-      } catch (err) { toast(err.message); }
-      break;
-    }
-    case 'del-intake': {
-      try {
-        await Cloud.deleteIntake(id);
-        await refresh();
-        render(true);
-        toast('已删除');
-      } catch (err) { toast(err.message); }
-      break;
-    }
     case 'qty-inc':
       patchCart(id, 1);
       break;
