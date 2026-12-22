@@ -112,17 +112,20 @@ function kcalPer100(name) {
 
 function dishKcal(dish) {
   let total = 0;
+  let grams = 0;
   const unknown = [];
   (dish.ingredients || []).forEach((ing) => {
+    const amount = Number(ing.grams) || 0;
+    grams += amount;
     const per = kcalPer100(ing.name);
     if (per === null) {
       unknown.push(ing.name);
       return;
     }
-    total += (per * (Number(ing.grams) || 0)) / 100;
+    total += (per * amount) / 100;
   });
   const servings = Math.max(Number(dish.servings) || 1, 1);
-  return { total, perServing: total / servings, unknown };
+  return { total, perServing: total / servings, per100: grams ? total / grams * 100 : 0, unknown };
 }
 
 const itemName = (it) =>
@@ -487,7 +490,7 @@ function renderOrderView() {
         <div class="dish-body">
           <div class="dish-name" data-act="detail" data-id="${d.id}">${esc(d.name)}</div>
           <div class="dish-meta">
-            <span class="kcal">约 ${num(k.perServing)} 大卡/份</span>
+            <span class="kcal">约 ${num(k.per100)} 大卡/100克</span>
             <span class="tag">${num(d.minutes)} 分钟</span>
             ${(d.tags || []).slice(0, 1).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
           </div>
@@ -558,7 +561,7 @@ function renderRecipesView() {
         <div class="dish-body">
           <div class="dish-name">${esc(d.name)}</div>
           <div class="dish-meta">
-            <span class="kcal">${num(k.perServing)} 大卡/份</span>
+            <span class="kcal">${num(k.per100)} 大卡/100克</span>
             <span class="tag">${num(d.minutes)} 分钟</span>
           </div>
           <div class="dish-foot">
@@ -672,8 +675,8 @@ function renderStatsView() {
   });
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-  const avgPerServing = S.dishes.length
-    ? S.dishes.reduce((s, d) => s + dishKcal(d).perServing, 0) / S.dishes.length
+  const avgPer100 = S.dishes.length
+    ? S.dishes.reduce((s, d) => s + dishKcal(d).per100, 0) / S.dishes.length
     : 0;
 
   const shareUrl = S.urls[0] || '';
@@ -685,7 +688,7 @@ function renderStatsView() {
       <div class="stat-card"><div class="k">今天吃进</div><div class="v">${num(todayKcal)}<small>大卡</small></div></div>
       <div class="stat-card"><div class="k">近 7 天</div><div class="v">${num(weekKcal)}<small>大卡</small></div></div>
       <div class="stat-card"><div class="k">待接单</div><div class="v">${S.orders.filter((o) => o.status === 'pending').length}<small>条</small></div></div>
-      <div class="stat-card"><div class="k">菜品 / 每份均值</div><div class="v">${S.dishes.length}<small>道 · ${num(avgPerServing)} 大卡</small></div></div>
+      <div class="stat-card"><div class="k">菜品 / 每100克均值</div><div class="v">${S.dishes.length}<small>道 · ${num(avgPer100)} 大卡</small></div></div>
     </div>
 
     <div class="panel">
@@ -777,8 +780,8 @@ function openDetail(id) {
         <div>
           <h3>${esc(d.name)}</h3>
           <div class="dish-meta" style="margin-top:6px">
-            <span class="kcal">每份 ${num(k.perServing)} 大卡</span>
-            <span class="tag">共 ${num(k.total)} 大卡</span>
+            <span class="kcal">每 100 克 ${num(k.per100)} 大卡</span>
+            <span class="tag">整道共 ${num(k.total)} 大卡</span>
           </div>
           <div class="tiny muted" style="margin-top:6px">
             ${num(d.servings)} 人份 · 约 ${num(d.minutes)} 分钟 · ${(d.steps || []).length} 个步骤
@@ -850,7 +853,6 @@ function openEditor(id) {
 function renderEditor() {
   const d = S.draft;
   const k = dishKcal(d);
-  const servings = Math.max(Number(d.servings) || 1, 1);
   const known = S.ingredients.map((i) => `<option value="${esc(i.name)}">`).join('');
 
   openSheet(`
@@ -903,7 +905,7 @@ function renderEditor() {
 
       <div class="kcal-box">
         <span>整道约 <strong>${num(k.total)}</strong> 大卡</span>
-        <span>每份约 <strong>${num(k.total / servings)}</strong> 大卡</span>
+        <span>每 100 克约 <strong>${num(k.per100)}</strong> 大卡</span>
       </div>
 
       <div class="section-title"><span>步骤</span></div>
@@ -1270,12 +1272,11 @@ document.addEventListener('focusout', () => {
 function updateEditorKcal(sourceKey) {
   const d = S.draft;
   if (!d) return;
-  const servings = Math.max(Number(d.servings) || 1, 1);
   const k = dishKcal(d);
   const box = $('.kcal-box');
   if (box) {
     box.innerHTML = `<span>整道约 <strong>${num(k.total)}</strong> 大卡</span>
-      <span>每份约 <strong>${num(k.total / servings)}</strong> 大卡</span>`;
+      <span>每 100 克约 <strong>${num(k.per100)}</strong> 大卡</span>`;
   }
   // 同步每一行食材的热量显示
   $$('.ed-row .ed-kcal').forEach((cell) => {
