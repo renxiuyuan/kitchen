@@ -972,6 +972,11 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => {
   if (e.touches.length > 1) e.preventDefault();
 }, { passive: false });
+// 键盘弹出时 iOS 会把固定定位的弹层整体顶偏，聚焦后把视口拉回原位
+document.addEventListener('focusin', (e) => {
+  if (!e.target.closest('.sheet')) return;
+  setTimeout(() => window.scrollTo(0, 0), 320);
+});
 
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
