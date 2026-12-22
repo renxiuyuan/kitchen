@@ -485,13 +485,12 @@ function renderOrderView() {
     const q = S.cart[d.id] || 0;
     return `
       <article class="dish-row" data-act="detail" data-id="${d.id}">
-        <div class="row-emoji">${esc(d.emoji || '🍽')}</div>
         <div class="row-main">
           <div class="dish-name">${esc(d.name)}</div>
           <div class="dish-meta">
             <span class="kcal">每100克 ${num(k.per100)} 大卡</span>
-            <span class="tag">${num(d.minutes)} 分钟</span>
-            <span class="tag">${num(d.servings)} 人份</span>
+            ${Number(d.minutes) > 0 ? `<span class="tag">${num(d.minutes)} 分钟</span>` : ''}
+            ${Number(d.servings) > 1 ? `<span class="tag">${num(d.servings)} 人份</span>` : ''}
           </div>
         </div>
         <div class="qty">
@@ -553,17 +552,16 @@ function renderRecipesView() {
     const k = dishKcal(d);
     return `
       <article class="dish-row" data-act="detail" data-id="${d.id}">
-        <div class="row-emoji">${esc(d.emoji || '🍽')}</div>
         <div class="row-main">
           <div class="dish-name">${esc(d.name)}</div>
           <div class="dish-meta">
             <span class="kcal">每100克 ${num(k.per100)} 大卡</span>
-            <span class="tag">${num(d.minutes)} 分钟</span>
+            ${Number(d.minutes) > 0 ? `<span class="tag">${num(d.minutes)} 分钟</span>` : ''}
             <span class="tag">${(d.steps || []).length} 步</span>
           </div>
         </div>
         <div class="row-side">
-          <span class="tiny muted">${num(d.servings)} 人份</span>
+          ${Number(d.servings) > 1 ? `<span class="tiny muted">${num(d.servings)} 人份</span>` : ''}
           <span class="tiny ${d.orderable ? 'ok' : 'muted'}">${d.orderable ? '可点' : '仅自用'}</span>
         </div>
       </article>`;
@@ -700,8 +698,12 @@ function openDetail(id) {
             <span class="tag">整道共 ${num(k.total)} 大卡</span>
           </div>
           <div class="tiny muted" style="margin-top:6px">
-            ${num(d.servings)} 人份 · 约 ${num(d.minutes)} 分钟 · ${(d.steps || []).length} 个步骤
-            ${(d.tags || []).length ? ' · ' + d.tags.map(esc).join(' / ') : ''}
+            ${[
+              Number(d.servings) > 1 ? `${num(d.servings)} 人份` : '',
+              Number(d.minutes) > 0 ? `约 ${num(d.minutes)} 分钟` : '',
+              `${(d.steps || []).length} 个步骤`,
+              (d.tags || []).length ? d.tags.map(esc).join(' / ') : '',
+            ].filter(Boolean).join(' · ')}
           </div>
         </div>
       </div>
@@ -759,7 +761,7 @@ function openEditor(id) {
   S.draft = src
     ? JSON.parse(JSON.stringify(src))
     : {
-        id: '', name: '', emoji: '🍽', tags: [], minutes: 15, servings: 1,
+        id: '', name: '', emoji: '🍽', tags: [], minutes: 0, servings: 1,
         orderable: true, ingredients: [{ name: '', grams: '' }],
         steps: [{ text: '', minutes: '' }], tips: '',
       };
@@ -780,24 +782,8 @@ function renderEditor() {
       <button class="sheet-close" data-act="close-sheet">✕</button>
     </div>
     <div class="sheet-body">
-      <div class="field-row">
-        <label class="field" style="flex:3"><span>菜名</span>
-          <input id="ed-name" data-ek="name" value="${esc(d.name)}" placeholder="番茄炒蛋">
-        </label>
-        <label class="field" style="flex:1"><span>图标</span>
-          <input data-ek="emoji" value="${esc(d.emoji)}" maxlength="4">
-        </label>
-      </div>
-      <div class="field-row">
-        <label class="field"><span>几人份</span>
-          <input type="number" min="1" step="1" data-ek="servings" value="${esc(d.servings)}">
-        </label>
-        <label class="field"><span>用时（分钟）</span>
-          <input type="number" min="0" step="5" data-ek="minutes" value="${esc(d.minutes)}">
-        </label>
-      </div>
-      <label class="field"><span>标签（用逗号或空格分隔）</span>
-        <input data-ek="tags" value="${esc((d.tags || []).join(', '))}" placeholder="家常 快手">
+      <label class="field"><span>菜名</span>
+        <input id="ed-name" data-ek="name" value="${esc(d.name)}" placeholder="番茄炒蛋">
       </label>
       <div class="switch-row">
         <span>允许家人点这道菜</span>
@@ -831,7 +817,6 @@ function renderEditor() {
       ${(d.steps || []).map((s, i) => `
         <div class="ed-row" style="align-items:flex-start">
           <span class="grow"><textarea data-si="${i}" data-sf="text" placeholder="第 ${i + 1} 步做什么">${esc(s.text)}</textarea></span>
-          <span class="w-grams"><input type="number" min="0" step="1" data-si="${i}" data-sf="minutes" value="${esc(s.minutes)}" placeholder="分钟"></span>
           <button class="del" data-act="del-step" data-si="${i}">✕</button>
         </div>`).join('')}
       <button class="add-row" data-act="add-step">＋ 添加步骤</button>
