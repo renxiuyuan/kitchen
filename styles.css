@@ -35,8 +35,6 @@ html, body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 
 body {
@@ -137,7 +135,7 @@ select {
   border: none;
   outline: none;
   transition: box-shadow .15s ease;
-  font-size: 16px;
+  font-size: 15px;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -202,6 +200,32 @@ textarea { resize: vertical; min-height: 66px; line-height: 1.55; }
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; margin-top: 2px;
 }
+
+/* ---------- 点菜页：一行一道菜 ---------- */
+.dish-list { display: flex; flex-direction: column; gap: 10px; }
+.dish-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px;
+  background: var(--card);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  transition: transform .16s ease;
+}
+.dish-row:active { transform: scale(.99); }
+.dish-row .row-emoji {
+  width: 54px; height: 54px; flex: none;
+  display: grid; place-items: center; font-size: 27px;
+  border-radius: 13px;
+  background: linear-gradient(150deg, #fff4e7, #ffead2);
+}
+.dish-row .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.dish-row .dish-name { font-size: 15px; }
+.dish-row .qty { flex: none; }
+.dish-row .row-side {
+  flex: none; display: flex; flex-direction: column;
+  align-items: flex-end; gap: 4px; text-align: right;
+}
+.dish-row .row-side .ok { color: var(--green); font-weight: 700; }
 
 /* 数量步进 */
 .qty { display: inline-flex; align-items: center; gap: 2px; background: var(--bg-2); border-radius: 999px; padding: 3px; }
@@ -399,18 +423,6 @@ textarea { resize: vertical; min-height: 66px; line-height: 1.55; }
 }
 .tab-ico { font-size: 17px; line-height: 1.2; filter: grayscale(.4); transition: filter .15s, transform .15s; }
 .tab.active { color: var(--brand-dark); background: var(--brand-soft); }
-.tab.active .tab-ico { filter: none; transform: translateY(-1px); }
-.tab .dot {
-  position: absolute; top: 5px; right: calc(50% - 17px);
-  width: 7px; height: 7px; border-radius: 50%; background: var(--red);
-  box-shadow: 0 0 0 2px #fff;
-}
-
-/* ---------- 提示 ---------- */
-.toast {
-  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 62px);
-  transform: translateX(-50%);
-  z-index: 80;
   background: rgba(36, 28, 23, .94); color: #fff;
   padding: 10px 18px; border-radius: 999px;
   font-size: 13.5px; font-weight: 600;
