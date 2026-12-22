@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小厨房 · 菜谱与点菜</title>
+<meta name="description" content="记录做菜步骤和热量，顺手让家人朋友点菜。">
+<meta name="theme-color" content="#f97316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="小厨房">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">🍳</span>
+    <div class="brand-text">
+      <b>小厨房</b>
+      <small id="brand-sub">菜谱 · 热量 · 点菜</small>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="avatar-btn" id="me-btn" data-act="set-name" title="设置我的名字">我</button>
+  </div>
+</header>
+
+<main id="app">
+  <section class="view" id="view-order" data-view="order"></section>
+  <section class="view" id="view-recipes" data-view="recipes" hidden></section>
+  <section class="view" id="view-orders" data-view="orders" hidden></section>
+  <section class="view" id="view-stats" data-view="stats" hidden></section>
+</main>
+
+<nav class="tabbar">
+  <button class="tab" data-act="tab" data-tab="order">
+    <span class="tab-ico">📝</span><span>点菜</span>
+  </button>
+  <button class="tab" data-act="tab" data-tab="recipes">
+    <span class="tab-ico">📖</span><span>菜谱</span>
+  </button>
+  <button class="tab" data-act="tab" data-tab="orders">
+    <span class="tab-ico">🔔</span><span>订单</span><i class="dot" id="tab-dot" hidden></i>
+  </button>
+  <button class="tab" data-act="tab" data-tab="stats">
+    <span class="tab-ico">📊</span><span>统计</span>
+  </button>
+</nav>
+
+<div class="sheet-wrap" id="sheet-wrap" hidden>
+  <div class="sheet-mask" data-act="close-sheet"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
